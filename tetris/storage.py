@@ -41,6 +41,15 @@ DEFAULT_KEYS: dict[str, int] = {
     "pause": 112,      # pygame.K_p
 }
 
+DEFAULT_PAD: dict[str, int] = {
+    "rotate_cw": 0,   # A / Cross
+    "rotate_ccw": 1,  # B / Circle
+    "hard_drop": 2,   # X / Square
+    "hold": 3,        # Y / Triangle
+    "chrono": 5,      # RB
+    "pause": 7,       # Start
+}
+
 DEFAULT_DATA: dict[str, Any] = {
     "settings": {
         "sound": True,
@@ -53,6 +62,7 @@ DEFAULT_DATA: dict[str, Any] = {
         "start_level": 1,
     },
     "controls": dict(DEFAULT_KEYS),
+    "pad_controls": dict(DEFAULT_PAD),
     "high_scores": {
         "marathon": [],
         "sprint": [],
@@ -70,6 +80,8 @@ def load_data(path: Path = DATA_PATH) -> dict[str, Any]:
             data["settings"].update(raw["settings"])
         if isinstance(raw.get("controls"), dict):
             data["controls"].update({k: int(v) for k, v in raw["controls"].items() if k in DEFAULT_KEYS})
+        if isinstance(raw.get("pad_controls"), dict):
+            data["pad_controls"].update({k: int(v) for k, v in raw["pad_controls"].items() if k in DEFAULT_PAD})
         if isinstance(raw.get("high_scores"), dict):
             for mode in ("marathon", "sprint"):
                 if isinstance(raw["high_scores"].get(mode), list):
