@@ -167,6 +167,13 @@ class GravityRunnerApp:
             self._consume_events()
         else:
             if button == 0:
+                if self.state == "controls":
+                    actions = ["flip", "dash", "pause"]
+                    if 0 <= self.controls_index < len(actions):
+                        self.rebinding_action = None
+                        self.rebinding_pad_action = actions[self.controls_index]
+                        self.sound.play("menu_move")
+                        return
                 self._handle_keydown(pygame.K_RETURN)
             elif button == 1:
                 self._handle_keydown(pygame.K_ESCAPE)

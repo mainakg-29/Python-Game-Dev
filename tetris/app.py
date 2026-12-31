@@ -204,6 +204,13 @@ class ChronoTetrisApp:
             self._consume_engine_events()
         else:
             if button == 0:
+                if self.state == "controls":
+                    actions = ["left", "right", "down", "rotate_cw", "rotate_ccw", "hard_drop", "hold", "chrono", "pause"]
+                    if 0 <= self.controls_index < len(actions) and actions[self.controls_index] in self.pad_controls:
+                        self.rebinding_action = None
+                        self.rebinding_pad_action = actions[self.controls_index]
+                        self.sound.play("menu_move")
+                        return
                 self._handle_keydown(pygame.K_RETURN)
             elif button == 1:
                 self._handle_keydown(pygame.K_ESCAPE)
