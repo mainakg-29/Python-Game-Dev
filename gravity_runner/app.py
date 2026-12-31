@@ -121,7 +121,6 @@ class GravityRunnerApp:
         self.anim_time = 0.0
 
         self._button_rects: list[tuple[pygame.Rect, int]] = []
-        self._dash_btn_rect = pygame.Rect(WINDOW_WIDTH - 150, FLOOR_Y + 26, 126, 46)
         self.running = True
 
     def _load_font(self, size: int, bold: bool = False) -> pygame.font.Font:
@@ -378,11 +377,12 @@ class GravityRunnerApp:
                 self.sound.play("menu_select")
 
     def _handle_mouse_click(self, pos: tuple[int, int], button: int) -> None:
-        if self.state == "playing":
-            if button == 3 or (button == 1 and self._dash_btn_rect.collidepoint(pos)):
-                self.engine.activate_dash()
-            elif button == 1:
-                self.engine.flip()
+        if self.state == "playing" and button == 1:
+            self.engine.flip()
+            self._consume_events()
+            return
+        if self.state == "playing" and button == 3:
+            self.engine.activate_dash()
             self._consume_events()
             return
         for rect, idx in self._button_rects:
@@ -579,16 +579,7 @@ class GravityRunnerApp:
             pygame.draw.rect(self.screen, d_col, (dbar.x, dbar.y, fw, dbar.height), border_radius=6)
         pygame.draw.line(self.screen, TEXT_PRIMARY, (dbar.x + dbar.width // 2, dbar.y - 2), (dbar.x + dbar.width // 2, dbar.bottom + 2), 2)
 
-        self.screen.blit(self.font_small.render("TAP / SPACE: Flip  •  P: Pause", True, TEXT_MUTED), (316, FLOOR_Y + 52))
-
-        # On-screen touch DASH button
-        db_col = ACCENT_GOLD if self.engine.dash_active else (ACCENT_CYAN if dash_ready else PANEL_BORDER)
-        panel = pygame.Surface((self._dash_btn_rect.width, self._dash_btn_rect.height), pygame.SRCALPHA)
-        panel.fill((28, 42, 82, 230) if (dash_ready or self.engine.dash_active) else (16, 22, 44, 180))
-        self.screen.blit(panel, self._dash_btn_rect.topleft)
-        pygame.draw.rect(self.screen, db_col, self._dash_btn_rect, width=2, border_radius=2)
-        dlbl = self.font_ui.render("DASH", True, db_col)
-        self.screen.blit(dlbl, (self._dash_btn_rect.centerx - dlbl.get_width() // 2, self._dash_btn_rect.centery - dlbl.get_height() // 2))
+        self.screen.blit(self.font_small.render("SPACE / CLICK: Flip   •   E / SHIFT: Phase Dash   •   P: Pause", True, TEXT_MUTED), (470, FLOOR_Y + 46))
 
     def _draw_menu(self) -> None:
         self._draw_arena(0, 0)
@@ -742,9 +733,6 @@ class GravityRunnerApp:
                     self._handle_keydown(event.key)
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button in (1, 3):
                     self._handle_mouse_click(event.pos, event.button)
-                elif event.type == pygame.FINGERDOWN:
-                    pos = (int(event.x * WINDOW_WIDTH), int(event.y * WINDOW_HEIGHT))
-                    self._handle_mouse_click(pos, 1)
             self.step_frame(dt)
         pygame.quit()
         sys.exit(0)
