@@ -649,13 +649,7 @@ class ChronoTetrisApp:
                         self.state = "menu"
                     self.sound.play("menu_select")
                 elif self.state == "controls":
-                    actions = ["left", "right", "down", "rotate_cw", "rotate_ccw", "hard_drop", "hold", "chrono", "pause"]
-                    if 0 <= idx < len(actions) and actions[idx] in self.pad_controls and pos[0] >= WINDOW_WIDTH // 2 + 100:
-                        self.rebinding_action = None
-                        self.rebinding_pad_action = actions[idx]
-                        self.sound.play("menu_move")
-                    else:
-                        self._activate_controls_item(idx)
+                    self._activate_controls_item(idx)
                 elif self.state == "highscores":
                     self.state = "menu"
                     self.sound.play("menu_select")
@@ -926,7 +920,15 @@ class ChronoTetrisApp:
         self._draw_panel(self.screen, card, border_color=ACCENT_CYAN)
         head = self.font_heading.render("CONTROLS", True, ACCENT_CYAN)
         self.screen.blit(head, (card.centerx - head.get_width() // 2, card.y + 20))
-        hint = "Press any key to bind (ESC cancels)" if self.rebinding_action else "Click an action or press ENTER to rebind"
+        hint = (
+            "Press any key to bind (ESC cancels)"
+            if self.rebinding_action
+            else (
+                "Press any controller button (ESC cancels)"
+                if self.rebinding_pad_action
+                else "Click/ENTER = rebind Keyboard  •  Gamepad A = rebind Controller"
+            )
+        )
         hsurf = self.font_small.render(hint, True, ACCENT_GOLD if self.rebinding_action else TEXT_MUTED)
         self.screen.blit(hsurf, (card.centerx - hsurf.get_width() // 2, card.y + 54))
 
