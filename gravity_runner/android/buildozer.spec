@@ -2,7 +2,7 @@
 title = Gravity Flip Runner
 package.name = gravityfliprunner
 package.domain = org.gamedev
-source.dir = ..
+source.dir = app_src
 source.include_exts = py,png,jpg,ico,json
 version = 1.0.0
 requirements = python3,pygame-ce

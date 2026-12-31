@@ -65,6 +65,15 @@ jobs:
           mkdir -p "$SDK_ROOT/tools/bin"
           ln -sf "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" "$SDK_ROOT/tools/bin/sdkmanager"
 
+      - name: Stage gravity_runner package for Buildozer
+        working-directory: gravity_runner/android
+        run: |
+          rm -rf app_src
+          mkdir -p app_src/gravity_runner
+          cp ../*.py app_src/gravity_runner/
+          cp -r ../assets app_src/gravity_runner/assets
+          printf "from gravity_runner.main import main\n\nif __name__ == '__main__':\n    main()\n" > app_src/main.py
+
       - name: Build Debug APK
         working-directory: gravity_runner/android
         run: |
