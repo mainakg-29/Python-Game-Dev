@@ -27,6 +27,12 @@ def get_data_path() -> Path:
 
 DATA_PATH = get_data_path()
 
+DEFAULT_KEYS: dict[str, int] = {
+    "flip": 32,    # pygame.K_SPACE
+    "dash": 101,   # pygame.K_e
+    "pause": 112,  # pygame.K_p
+}
+
 DEFAULT_DATA: dict[str, Any] = {
     "settings": {
         "sound": True,
@@ -36,6 +42,7 @@ DEFAULT_DATA: dict[str, Any] = {
         "shake": True,
         "start_sector": 1,
     },
+    "controls": dict(DEFAULT_KEYS),
     "high_scores": {
         "campaign": [],
         "endless": [],
@@ -51,6 +58,8 @@ def load_data(path: Path = DATA_PATH) -> dict[str, Any]:
         data = json.loads(json.dumps(DEFAULT_DATA))
         if isinstance(raw.get("settings"), dict):
             data["settings"].update(raw["settings"])
+        if isinstance(raw.get("controls"), dict):
+            data["controls"].update({k: int(v) for k, v in raw["controls"].items() if k in DEFAULT_KEYS})
         if isinstance(raw.get("high_scores"), dict):
             for mode in ("campaign", "endless"):
                 if isinstance(raw["high_scores"].get(mode), list):

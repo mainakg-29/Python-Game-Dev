@@ -36,7 +36,7 @@ from .constants import (
     WINDOW_WIDTH,
 )
 from .engine import Obstacle, RunnerEngine
-from .storage import load_data, record_score, save_data
+from .storage import DEFAULT_KEYS, load_data, record_score, save_data
 
 
 @dataclass
@@ -78,6 +78,10 @@ class GravityRunnerApp:
 
         self.data = load_data()
         self.settings = self.data["settings"]
+        self.controls: dict[str, int] = dict(DEFAULT_KEYS)
+        self.controls.update(self.data.get("controls", {}))
+        self.controls_index = 0
+        self.rebinding_action: str | None = None
         self.sound = SoundManager(
             enabled=bool(self.settings.get("sound", True)),
             music_enabled=bool(self.settings.get("music", True)),
@@ -341,7 +345,29 @@ class GravityRunnerApp:
                 self._activate_menu_item(self.menu_index)
             elif key == pygame.K_ESCAPE:
                 self.running = False
-        elif self.state in ("controls", "highscores"):
+        elif self.state == "controls":
+            actions = ["flip", "dash", "pause"]
+            if self.rebinding_action is not None:
+                if key != pygame.K_ESCAPE:
+                    self.controls[self.rebinding_action] = key
+                    self.data["controls"] = dict(self.controls)
+                    save_data(self.data)
+                    self.sound.play("menu_select")
+                self.rebinding_action = None
+                return
+            n = len(actions) + 2  # actions + Reset Defaults + Back
+            if key in (pygame.K_UP, pygame.K_w):
+                self.controls_index = (self.controls_index - 1) % n
+                self.sound.play("menu_move")
+            elif key in (pygame.K_DOWN, pygame.K_s):
+                self.controls_index = (self.controls_index + 1) % n
+                self.sound.play("menu_move")
+            elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                self._activate_controls_item(self.controls_index)
+            elif key == pygame.K_ESCAPE:
+                self.state = "menu"
+                self.sound.play("menu_select")
+        elif self.state == "highscores":
             if key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
                 self.state = "menu"
                 self.sound.play("menu_select")
@@ -361,11 +387,11 @@ class GravityRunnerApp:
                 self.state = "menu"
                 self.sound.play("menu_select")
         elif self.state == "playing":
-            if key in (pygame.K_SPACE, pygame.K_UP, pygame.K_w, pygame.K_DOWN, pygame.K_s):
+            if key in (self.controls["flip"], pygame.K_UP, pygame.K_w, pygame.K_DOWN, pygame.K_s):
                 self.engine.flip()
-            elif key in (pygame.K_e, pygame.K_LSHIFT, pygame.K_RSHIFT):
+            elif key in (self.controls["dash"], pygame.K_LSHIFT, pygame.K_RSHIFT):
                 self.engine.activate_dash()
-            elif key in (pygame.K_p, pygame.K_ESCAPE):
+            elif key in (self.controls["pause"], pygame.K_ESCAPE):
                 self.pause_index = 0
                 self.state = "paused"
                 self.sound.play("menu_select")
@@ -445,7 +471,9 @@ class GravityRunnerApp:
                     else:
                         self.state = "menu"
                     self.sound.play("menu_select")
-                elif self.state in ("controls", "highscores"):
+                elif self.state == "controls":
+                    self._activate_controls_item(idx)
+                elif self.state == "highscores":
                     self.state = "menu"
                     self.sound.play("menu_select")
                 break
@@ -630,23 +658,60 @@ class GravityRunnerApp:
         for i, label in enumerate(items):
             self._draw_button(label, pygame.Rect(bx, start_y + i * 54, bw, bh), i == self.menu_index, i)
 
+    def _activate_controls_item(self, idx: int) -> None:
+        actions = ["flip", "dash", "pause"]
+        if 0 <= idx < len(actions):
+            self.rebinding_action = actions[idx]
+            self.sound.play("menu_move")
+        elif idx == len(actions):
+            self.controls = dict(DEFAULT_KEYS)
+            self.data["controls"] = dict(self.controls)
+            save_data(self.data)
+            self.sound.play("menu_select")
+        else:
+            self.rebinding_action = None
+            self.state = "menu"
+            self.sound.play("menu_select")
+
     def _draw_controls(self) -> None:
         self._draw_arena(0, 0)
-        card = pygame.Rect(WINDOW_WIDTH // 2 - 310, 82, 620, 436)
+        card = pygame.Rect(WINDOW_WIDTH // 2 - 360, 62, 720, 476)
         self._draw_panel(card, border_color=ACCENT_CYAN)
         head = self.font_heading.render("CONTROLS", True, ACCENT_CYAN)
-        self.screen.blit(head, (card.centerx - head.get_width() // 2, card.y + 24))
+        self.screen.blit(head, (card.centerx - head.get_width() // 2, card.y + 22))
+        hint = "Press any key to bind (ESC cancels)" if self.rebinding_action else "Click an action or press ENTER to rebind"
+        hsurf = self.font_small.render(hint, True, ACCENT_GOLD if self.rebinding_action else TEXT_MUTED)
+        self.screen.blit(hsurf, (card.centerx - hsurf.get_width() // 2, card.y + 58))
+
+        # Column headers
+        self.screen.blit(self.font_small.render("ACTION", True, TEXT_MUTED), (card.x + 44, card.y + 92))
+        self.screen.blit(self.font_small.render("KEYBOARD", True, TEXT_MUTED), (card.x + 250, card.y + 92))
+        self.screen.blit(self.font_small.render("CONTROLLER", True, TEXT_MUTED), (card.x + 470, card.y + 92))
+
         rows = [
-            ("Space / Up / W / Click", "Flip Gravity"),
-            ("E / Shift / Right-Click", "Phase Dash (50%+ charge)"),
-            ("P / Esc", "Pause / Back"),
+            ("flip", "Flip Gravity", "A / D-Pad"),
+            ("dash", "Phase Dash (50%+)", "B / X / LB / RB"),
+            ("pause", "Pause / Back", "Start / Back"),
         ]
-        y = card.y + 98
-        for k, v in rows:
-            self.screen.blit(self.font_ui.render(k, True, ACCENT_GOLD), (card.x + 36, y))
-            self.screen.blit(self.font_body.render(v, True, TEXT_PRIMARY), (card.x + 320, y + 2))
-            y += 58
-        self._draw_button("BACK TO MENU", pygame.Rect(card.centerx - 120, card.bottom - 70, 240, 44), True, 0)
+        y = card.y + 124
+        for i, (action, label, pad) in enumerate(rows):
+            key_name = "PRESS KEY..." if self.rebinding_action == action else pygame.key.name(self.controls[action]).upper()
+            btn_rect = pygame.Rect(card.x + 36, y, card.width - 72, 48)
+            self._button_rects.append((btn_rect, i))
+            active = (i == self.controls_index) or btn_rect.collidepoint(pygame.mouse.get_pos()) or (self.rebinding_action == action)
+            bg = (28, 42, 82, 230) if active else (16, 22, 44, 180)
+            bcol = ACCENT_GOLD if self.rebinding_action == action else (ACCENT_CYAN if active else PANEL_BORDER)
+            p = pygame.Surface((btn_rect.width, btn_rect.height), pygame.SRCALPHA)
+            p.fill(bg)
+            self.screen.blit(p, btn_rect.topleft)
+            pygame.draw.rect(self.screen, bcol, btn_rect, width=2, border_radius=2)
+            self.screen.blit(self.font_body.render(label, True, TEXT_PRIMARY), (btn_rect.x + 14, btn_rect.y + 14))
+            self.screen.blit(self.font_ui.render(key_name, True, ACCENT_GOLD), (card.x + 250, btn_rect.y + 12))
+            self.screen.blit(self.font_body.render(pad, True, ACCENT_GREEN), (card.x + 470, btn_rect.y + 14))
+            y += 60
+
+        self._draw_button("RESET DEFAULTS", pygame.Rect(card.centerx - 245, card.bottom - 72, 230, 44), self.controls_index == len(rows), len(rows))
+        self._draw_button("BACK TO MENU", pygame.Rect(card.centerx + 15, card.bottom - 72, 230, 44), self.controls_index == len(rows) + 1, len(rows) + 1)
 
     def _draw_highscores(self) -> None:
         self._draw_arena(0, 0)
@@ -767,9 +832,7 @@ class GravityRunnerApp:
                     self._handle_keydown(event.key)
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button in (1, 3):
                     self._handle_mouse_click(event.pos, event.button)
-                elif event.type == pygame.JOYDEVICEADDED:
-                    self._init_joysticks()
-                elif event.type == pygame.JOYDEVICEREMOVED:
+                elif event.type == pygame.JOYDEVICEADDED or event.type == pygame.JOYDEVICEREMOVED:
                     self._init_joysticks()
                 elif event.type == pygame.JOYBUTTONDOWN:
                     self._handle_joybutton(event.button)

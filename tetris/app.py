@@ -48,7 +48,7 @@ from .constants import (
     WINDOW_WIDTH,
 )
 from .engine import TetrisEngine
-from .storage import load_data, record_score, save_data
+from .storage import DEFAULT_KEYS, load_data, record_score, save_data
 
 
 @dataclass
@@ -95,6 +95,10 @@ class ChronoTetrisApp:
 
         self.data = load_data()
         self.settings = self.data["settings"]
+        self.controls: dict[str, int] = dict(DEFAULT_KEYS)
+        self.controls.update(self.data.get("controls", {}))
+        self.controls_index = 0
+        self.rebinding_action: str | None = None
         self.sound = SoundManager(
             enabled=bool(self.settings.get("sound", True)),
             music_enabled=bool(self.settings.get("music", True)),
@@ -429,7 +433,29 @@ class ChronoTetrisApp:
             elif key == pygame.K_ESCAPE:
                 self.running = False
 
-        elif self.state in ("controls", "highscores"):
+        elif self.state == "controls":
+            actions = ["left", "right", "down", "rotate_cw", "rotate_ccw", "hard_drop", "hold", "chrono", "pause"]
+            if self.rebinding_action is not None:
+                if key != pygame.K_ESCAPE:
+                    self.controls[self.rebinding_action] = key
+                    self.data["controls"] = dict(self.controls)
+                    save_data(self.data)
+                    self.sound.play("menu_select")
+                self.rebinding_action = None
+                return
+            n = len(actions) + 2
+            if key in (pygame.K_UP, pygame.K_w):
+                self.controls_index = (self.controls_index - 1) % n
+                self.sound.play("menu_move")
+            elif key in (pygame.K_DOWN, pygame.K_s):
+                self.controls_index = (self.controls_index + 1) % n
+                self.sound.play("menu_move")
+            elif key in (pygame.K_RETURN, pygame.K_SPACE):
+                self._activate_controls_item(self.controls_index)
+            elif key == pygame.K_ESCAPE:
+                self.state = "menu"
+                self.sound.play("menu_select")
+        elif self.state == "highscores":
             if key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
                 self.state = "menu"
                 self.sound.play("menu_select")
@@ -451,33 +477,33 @@ class ChronoTetrisApp:
                 self.sound.play("menu_select")
 
         elif self.state == "playing":
-            if key in (pygame.K_LEFT, pygame.K_a):
+            if key == self.controls["left"]:
                 self.left_held = True
                 self.move_dir = -1
                 self.das_timer = 0.0
                 self.arr_timer = 0.0
                 self.engine.move(-1, 0)
-            elif key in (pygame.K_RIGHT, pygame.K_d):
+            elif key == self.controls["right"]:
                 self.right_held = True
                 self.move_dir = 1
                 self.das_timer = 0.0
                 self.arr_timer = 0.0
                 self.engine.move(1, 0)
-            elif key in (pygame.K_DOWN, pygame.K_s):
+            elif key == self.controls["down"]:
                 self.down_held = True
                 self.soft_drop_timer = 0.0
                 self.engine.soft_drop()
-            elif key in (pygame.K_UP, pygame.K_x, pygame.K_w):
+            elif key == self.controls["rotate_cw"]:
                 self.engine.rotate(1)
-            elif key in (pygame.K_z, pygame.K_LCTRL, pygame.K_RCTRL):
+            elif key == self.controls["rotate_ccw"]:
                 self.engine.rotate(-1)
-            elif key == pygame.K_SPACE:
+            elif key == self.controls["hard_drop"]:
                 self.engine.hard_drop()
-            elif key in (pygame.K_c, pygame.K_LSHIFT, pygame.K_RSHIFT):
+            elif key == self.controls["hold"]:
                 self.engine.hold()
-            elif key == pygame.K_e:
+            elif key == self.controls["chrono"]:
                 self.engine.activate_chrono()
-            elif key in (pygame.K_p, pygame.K_ESCAPE):
+            elif key in (self.controls["pause"], pygame.K_ESCAPE):
                 self.pause_index = 0
                 self.state = "paused"
                 self.sound.play("menu_select")
@@ -560,7 +586,9 @@ class ChronoTetrisApp:
                     else:
                         self.state = "menu"
                     self.sound.play("menu_select")
-                elif self.state in ("controls", "highscores"):
+                elif self.state == "controls":
+                    self._activate_controls_item(idx)
+                elif self.state == "highscores":
                     self.state = "menu"
                     self.sound.play("menu_select")
                 break
@@ -806,30 +834,64 @@ class ChronoTetrisApp:
         foot = self.font_small.render("Arrow Keys / Mouse to Navigate   •   Enter to Select", True, TEXT_MUTED)
         self.screen.blit(foot, (WINDOW_WIDTH // 2 - foot.get_width() // 2, WINDOW_HEIGHT - 44))
 
+    def _activate_controls_item(self, idx: int) -> None:
+        actions = ["left", "right", "down", "rotate_cw", "rotate_ccw", "hard_drop", "hold", "chrono", "pause"]
+        if 0 <= idx < len(actions):
+            self.rebinding_action = actions[idx]
+            self.sound.play("menu_move")
+        elif idx == len(actions):
+            self.controls = dict(DEFAULT_KEYS)
+            self.data["controls"] = dict(self.controls)
+            save_data(self.data)
+            self.sound.play("menu_select")
+        else:
+            self.rebinding_action = None
+            self.state = "menu"
+            self.sound.play("menu_select")
+
     def _draw_controls(self) -> None:
-        card = pygame.Rect(WINDOW_WIDTH // 2 - 320, 90, 640, 560)
+        card = pygame.Rect(WINDOW_WIDTH // 2 - 370, 42, 740, 676)
         self._draw_panel(self.screen, card, border_color=ACCENT_CYAN)
         head = self.font_heading.render("CONTROLS", True, ACCENT_CYAN)
-        self.screen.blit(head, (card.centerx - head.get_width() // 2, card.y + 28))
+        self.screen.blit(head, (card.centerx - head.get_width() // 2, card.y + 20))
+        hint = "Press any key to bind (ESC cancels)" if self.rebinding_action else "Click an action or press ENTER to rebind"
+        hsurf = self.font_small.render(hint, True, ACCENT_GOLD if self.rebinding_action else TEXT_MUTED)
+        self.screen.blit(hsurf, (card.centerx - hsurf.get_width() // 2, card.y + 54))
+
+        self.screen.blit(self.font_small.render("ACTION", True, TEXT_MUTED), (card.x + 44, card.y + 84))
+        self.screen.blit(self.font_small.render("KEYBOARD", True, TEXT_MUTED), (card.x + 260, card.y + 84))
+        self.screen.blit(self.font_small.render("CONTROLLER", True, TEXT_MUTED), (card.x + 480, card.y + 84))
 
         bindings = [
-            ("Left / Right, A / D", "Move Piece"),
-            ("Up / X / W", "Rotate Clockwise"),
-            ("Z / Ctrl", "Rotate Counter-Clockwise"),
-            ("Down / S", "Soft Drop"),
-            ("Space", "Hard Drop"),
-            ("C / Shift", "Hold Piece"),
-            ("E", "Activate Chrono-Shift (50%+)"),
-            ("P / Esc", "Pause / Back"),
+            ("left", "Move Left", "D-Pad Left"),
+            ("right", "Move Right", "D-Pad Right"),
+            ("down", "Soft Drop", "D-Pad Down"),
+            ("rotate_cw", "Rotate CW", "A / Cross"),
+            ("rotate_ccw", "Rotate CCW", "B / Circle"),
+            ("hard_drop", "Hard Drop", "X / Square"),
+            ("hold", "Hold Piece", "Y / LB"),
+            ("chrono", "Chrono-Shift (50%+)", "RB"),
+            ("pause", "Pause / Back", "Start / Back"),
         ]
-        y = card.y + 94
-        for keys, desc in bindings:
-            self.screen.blit(self.font_ui.render(keys, True, ACCENT_GOLD), (card.x + 42, y))
-            self.screen.blit(self.font_body.render(desc, True, TEXT_PRIMARY), (card.x + 320, y + 2))
-            y += 46
+        y = card.y + 110
+        for i, (action, desc, pad) in enumerate(bindings):
+            key_name = "PRESS KEY..." if self.rebinding_action == action else pygame.key.name(self.controls[action]).upper()
+            btn_rect = pygame.Rect(card.x + 36, y, card.width - 72, 42)
+            self._button_rects.append((btn_rect, i))
+            active = (i == self.controls_index) or btn_rect.collidepoint(pygame.mouse.get_pos()) or (self.rebinding_action == action)
+            bg = (28, 42, 82, 230) if active else (16, 22, 44, 180)
+            bcol = ACCENT_GOLD if self.rebinding_action == action else (ACCENT_CYAN if active else PANEL_BORDER)
+            p = pygame.Surface((btn_rect.width, btn_rect.height), pygame.SRCALPHA)
+            p.fill(bg)
+            self.screen.blit(p, btn_rect.topleft)
+            pygame.draw.rect(self.screen, bcol, btn_rect, width=2, border_radius=6)
+            self.screen.blit(self.font_body.render(desc, True, TEXT_PRIMARY), (btn_rect.x + 14, btn_rect.y + 11))
+            self.screen.blit(self.font_ui.render(key_name, True, ACCENT_GOLD), (card.x + 260, btn_rect.y + 9))
+            self.screen.blit(self.font_body.render(pad, True, ACCENT_GREEN), (card.x + 480, btn_rect.y + 11))
+            y += 50
 
-        back_rect = pygame.Rect(card.centerx - 120, card.bottom - 76, 240, 46)
-        self._draw_button("BACK TO MENU", back_rect, True, 0)
+        self._draw_button("RESET DEFAULTS", pygame.Rect(card.centerx - 245, card.bottom - 70, 230, 44), self.controls_index == len(bindings), len(bindings))
+        self._draw_button("BACK TO MENU", pygame.Rect(card.centerx + 15, card.bottom - 70, 230, 44), self.controls_index == len(bindings) + 1, len(bindings) + 1)
 
     def _draw_highscores(self) -> None:
         card = pygame.Rect(WINDOW_WIDTH // 2 - 340, 90, 680, 560)
@@ -954,9 +1016,7 @@ class ChronoTetrisApp:
                     self._handle_keyup(event.key)
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button in (1, 3):
                     self._handle_mouse_click(event.pos, event.button)
-                elif event.type == pygame.JOYDEVICEADDED:
-                    self._init_joysticks()
-                elif event.type == pygame.JOYDEVICEREMOVED:
+                elif event.type == pygame.JOYDEVICEADDED or event.type == pygame.JOYDEVICEREMOVED:
                     self._init_joysticks()
                 elif event.type == pygame.JOYBUTTONDOWN:
                     self._handle_joybutton(event.button)
