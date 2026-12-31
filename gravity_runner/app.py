@@ -39,6 +39,16 @@ from .engine import Obstacle, RunnerEngine
 from .storage import DEFAULT_KEYS, DEFAULT_PAD, load_data, record_score, save_data
 
 
+def _assign_binding(mapping: dict[str, int], action: str, new_value: int) -> None:
+    """Assign new_value to action, swapping with any other action that already uses it."""
+    old_value = mapping[action]
+    for other, val in mapping.items():
+        if other != action and val == new_value:
+            mapping[other] = old_value
+            break
+    mapping[action] = new_value
+
+
 def _pad_name(btn: int) -> str:
     return {0: "A", 1: "B", 2: "X", 3: "Y", 4: "LB", 5: "RB", 6: "BACK", 7: "START"}.get(btn, f"BTN {btn}")
 
@@ -143,7 +153,7 @@ class GravityRunnerApp:
 
     def _handle_joybutton(self, button: int) -> None:
         if self.state == "controls" and self.rebinding_pad_action is not None:
-            self.pad_controls[self.rebinding_pad_action] = button
+            _assign_binding(self.pad_controls, self.rebinding_pad_action, button)
             self.data["pad_controls"] = dict(self.pad_controls)
             save_data(self.data)
             self.rebinding_pad_action = None
@@ -382,7 +392,7 @@ class GravityRunnerApp:
             actions = ["flip", "dash", "pause"]
             if self.rebinding_action is not None:
                 if key != pygame.K_ESCAPE:
-                    self.controls[self.rebinding_action] = key
+                    _assign_binding(self.controls, self.rebinding_action, key)
                     self.data["controls"] = dict(self.controls)
                     save_data(self.data)
                     self.sound.play("menu_select")
