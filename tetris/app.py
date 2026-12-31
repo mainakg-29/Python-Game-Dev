@@ -153,6 +153,49 @@ class ChronoTetrisApp:
 
         self.running = True
         self._button_rects: list[tuple[pygame.Rect, int]] = []
+        self._init_joysticks()
+
+    def _init_joysticks(self) -> None:
+        pygame.joystick.init()
+        self.joysticks: list[pygame.joystick.Joystick] = [
+            pygame.joystick.Joystick(i) for i in range(pygame.joystick.get_count())
+        ]
+
+    def _handle_joybutton(self, button: int) -> None:
+        if button in (6, 7):  # Back / Start
+            self._handle_keydown(pygame.K_ESCAPE if self.state == "menu" else pygame.K_p)
+        elif button == 0:  # A / Cross
+            if self.state == "playing":
+                self._handle_keydown(pygame.K_UP)
+            else:
+                self._handle_keydown(pygame.K_RETURN)
+        elif button == 1:  # B / Circle
+            if self.state == "playing":
+                self._handle_keydown(pygame.K_z)
+            else:
+                self._handle_keydown(pygame.K_ESCAPE)
+        elif button == 2 and self.state == "playing":  # X / Square
+            self._handle_keydown(pygame.K_SPACE)
+        elif button in (3, 4) and self.state == "playing":  # Y / LB
+            self._handle_keydown(pygame.K_c)
+        elif button == 5 and self.state == "playing":  # RB
+            self._handle_keydown(pygame.K_e)
+
+    def _handle_joyhat(self, value: tuple[int, int]) -> None:
+        hx, hy = value
+        if hx < 0:
+            self._handle_keydown(pygame.K_LEFT)
+        elif hx > 0:
+            self._handle_keydown(pygame.K_RIGHT)
+        else:
+            self._handle_keyup(pygame.K_LEFT)
+            self._handle_keyup(pygame.K_RIGHT)
+        if hy > 0:
+            self._handle_keydown(pygame.K_UP)
+        elif hy < 0:
+            self._handle_keydown(pygame.K_DOWN)
+        else:
+            self._handle_keyup(pygame.K_DOWN)
 
     def _load_font(self, size: int, bold: bool = False) -> pygame.font.Font:
         for name in ("consolas", "segoeui", "bahnschrift", "arial", "dejavusans"):
@@ -911,6 +954,14 @@ class ChronoTetrisApp:
                     self._handle_keyup(event.key)
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button in (1, 3):
                     self._handle_mouse_click(event.pos, event.button)
+                elif event.type == pygame.JOYDEVICEADDED:
+                    self._init_joysticks()
+                elif event.type == pygame.JOYDEVICEREMOVED:
+                    self._init_joysticks()
+                elif event.type == pygame.JOYBUTTONDOWN:
+                    self._handle_joybutton(event.button)
+                elif event.type == pygame.JOYHATMOTION:
+                    self._handle_joyhat(event.value)
             self.step_frame(dt)
         pygame.quit()
         sys.exit(0)

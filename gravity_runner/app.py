@@ -122,6 +122,40 @@ class GravityRunnerApp:
 
         self._button_rects: list[tuple[pygame.Rect, int]] = []
         self.running = True
+        self._init_joysticks()
+
+    def _init_joysticks(self) -> None:
+        pygame.joystick.init()
+        self.joysticks: list[pygame.joystick.Joystick] = [
+            pygame.joystick.Joystick(i) for i in range(pygame.joystick.get_count())
+        ]
+
+    def _handle_joybutton(self, button: int) -> None:
+        if button in (6, 7):  # Back / Start
+            self._handle_keydown(pygame.K_ESCAPE if self.state == "menu" else pygame.K_p)
+        elif button == 0:  # A / Cross
+            if self.state == "playing":
+                self._handle_keydown(pygame.K_SPACE)
+            else:
+                self._handle_keydown(pygame.K_RETURN)
+        elif button == 1:  # B / Circle
+            if self.state == "playing":
+                self._handle_keydown(pygame.K_e)
+            else:
+                self._handle_keydown(pygame.K_ESCAPE)
+        elif button in (2, 4, 5) and self.state == "playing":  # X / LB / RB
+            self._handle_keydown(pygame.K_e)
+
+    def _handle_joyhat(self, value: tuple[int, int]) -> None:
+        hx, hy = value
+        if hx < 0:
+            self._handle_keydown(pygame.K_LEFT)
+        elif hx > 0:
+            self._handle_keydown(pygame.K_RIGHT)
+        if hy > 0:
+            self._handle_keydown(pygame.K_UP)
+        elif hy < 0:
+            self._handle_keydown(pygame.K_DOWN)
 
     def _load_font(self, size: int, bold: bool = False) -> pygame.font.Font:
         for name in ("bahnschrift", "segoeui", "verdana", "tahoma", "arial", "dejavusans"):
@@ -733,6 +767,14 @@ class GravityRunnerApp:
                     self._handle_keydown(event.key)
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button in (1, 3):
                     self._handle_mouse_click(event.pos, event.button)
+                elif event.type == pygame.JOYDEVICEADDED:
+                    self._init_joysticks()
+                elif event.type == pygame.JOYDEVICEREMOVED:
+                    self._init_joysticks()
+                elif event.type == pygame.JOYBUTTONDOWN:
+                    self._handle_joybutton(event.button)
+                elif event.type == pygame.JOYHATMOTION:
+                    self._handle_joyhat(event.value)
             self.step_frame(dt)
         pygame.quit()
         sys.exit(0)
