@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+build/
+*.spec
+!gravity_runner/android/buildozer.spec
+tetris_data.json
+gravity_data.json
