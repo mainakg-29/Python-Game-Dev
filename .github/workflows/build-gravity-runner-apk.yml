@@ -43,6 +43,20 @@ jobs:
           python -m pip install --upgrade pip
           pip install buildozer cython
 
+      - name: Ensure Android SDK build-tools 34.0.0 & platform 33
+        run: |
+          SDK_ROOT="$HOME/.buildozer/android/platform/android-sdk"
+          if [ ! -d "$SDK_ROOT/build-tools/34.0.0" ]; then
+            mkdir -p "$SDK_ROOT/cmdline-tools"
+            wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O /tmp/cmdtools.zip
+            unzip -q -o /tmp/cmdtools.zip -d /tmp/cmdtools
+            rm -rf "$SDK_ROOT/cmdline-tools/latest"
+            mv /tmp/cmdtools/cmdline-tools "$SDK_ROOT/cmdline-tools/latest"
+            rm -f /tmp/cmdtools.zip
+            yes | "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" --licenses > /dev/null
+            "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;34.0.0" "platforms;android-33"
+          fi
+
       - name: Build Debug APK
         working-directory: gravity_runner/android
         run: |
