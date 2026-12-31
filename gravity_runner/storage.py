@@ -28,7 +28,7 @@ def get_data_path() -> Path:
 DATA_PATH = get_data_path()
 
 DEFAULT_KEYS: dict[str, int] = {
-    "flip": 32,    # pygame.K_SPACE
+    "flip": 119,   # pygame.K_w
     "dash": 101,   # pygame.K_e
     "pause": 112,  # pygame.K_p
 }

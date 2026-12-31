@@ -30,15 +30,15 @@ def get_data_path() -> Path:
 DATA_PATH = get_data_path()
 
 DEFAULT_KEYS: dict[str, int] = {
-    "left": 1073741904,     # pygame.K_LEFT
-    "right": 1073741903,    # pygame.K_RIGHT
-    "down": 1073741905,     # pygame.K_DOWN
-    "rotate_cw": 1073741906, # pygame.K_UP
-    "rotate_ccw": 122,      # pygame.K_z
-    "hard_drop": 32,        # pygame.K_SPACE
-    "hold": 99,             # pygame.K_c
-    "chrono": 101,          # pygame.K_e
-    "pause": 112,           # pygame.K_p
+    "left": 97,        # pygame.K_a
+    "right": 100,      # pygame.K_d
+    "down": 115,       # pygame.K_s
+    "rotate_cw": 119,  # pygame.K_w
+    "rotate_ccw": 122, # pygame.K_z
+    "hard_drop": 32,   # pygame.K_SPACE
+    "hold": 99,        # pygame.K_c
+    "chrono": 101,     # pygame.K_e
+    "pause": 112,      # pygame.K_p
 }
 
 DEFAULT_DATA: dict[str, Any] = {

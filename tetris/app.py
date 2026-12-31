@@ -167,39 +167,70 @@ class ChronoTetrisApp:
 
     def _handle_joybutton(self, button: int) -> None:
         if button in (6, 7):  # Back / Start
-            self._handle_keydown(pygame.K_ESCAPE if self.state == "menu" else pygame.K_p)
-        elif button == 0:  # A / Cross
             if self.state == "playing":
-                self._handle_keydown(pygame.K_UP)
-            else:
-                self._handle_keydown(pygame.K_RETURN)
-        elif button == 1:  # B / Circle
-            if self.state == "playing":
-                self._handle_keydown(pygame.K_z)
+                self.pause_index = 0
+                self.state = "paused"
+                self.sound.play("menu_select")
+            elif self.state == "paused":
+                self.state = "playing"
+                self.sound.play("menu_select")
             else:
                 self._handle_keydown(pygame.K_ESCAPE)
-        elif button == 2 and self.state == "playing":  # X / Square
-            self._handle_keydown(pygame.K_SPACE)
-        elif button in (3, 4) and self.state == "playing":  # Y / LB
-            self._handle_keydown(pygame.K_c)
-        elif button == 5 and self.state == "playing":  # RB
-            self._handle_keydown(pygame.K_e)
+        elif self.state == "playing":
+            if button == 0:  # A / Cross
+                self.engine.rotate(1)
+            elif button == 1:  # B / Circle
+                self.engine.rotate(-1)
+            elif button == 2:  # X / Square
+                self.engine.hard_drop()
+            elif button in (3, 4):  # Y / LB
+                self.engine.hold()
+            elif button == 5:  # RB
+                self.engine.activate_chrono()
+            self._consume_engine_events()
+        else:
+            if button == 0:
+                self._handle_keydown(pygame.K_RETURN)
+            elif button == 1:
+                self._handle_keydown(pygame.K_ESCAPE)
 
     def _handle_joyhat(self, value: tuple[int, int]) -> None:
         hx, hy = value
-        if hx < 0:
-            self._handle_keydown(pygame.K_LEFT)
-        elif hx > 0:
-            self._handle_keydown(pygame.K_RIGHT)
+        if self.state == "playing":
+            if hx < 0:
+                self.left_held = True
+                self.move_dir = -1
+                self.das_timer = 0.0
+                self.arr_timer = 0.0
+                self.engine.move(-1, 0)
+            elif hx > 0:
+                self.right_held = True
+                self.move_dir = 1
+                self.das_timer = 0.0
+                self.arr_timer = 0.0
+                self.engine.move(1, 0)
+            else:
+                self.left_held = self.right_held = False
+                self.move_dir = 0
+                self.das_timer = 0.0
+            if hy > 0:
+                self.engine.rotate(1)
+            elif hy < 0:
+                self.down_held = True
+                self.soft_drop_timer = 0.0
+                self.engine.soft_drop()
+            else:
+                self.down_held = False
+            self._consume_engine_events()
         else:
-            self._handle_keyup(pygame.K_LEFT)
-            self._handle_keyup(pygame.K_RIGHT)
-        if hy > 0:
-            self._handle_keydown(pygame.K_UP)
-        elif hy < 0:
-            self._handle_keydown(pygame.K_DOWN)
-        else:
-            self._handle_keyup(pygame.K_DOWN)
+            if hx < 0:
+                self._handle_keydown(pygame.K_LEFT)
+            elif hx > 0:
+                self._handle_keydown(pygame.K_RIGHT)
+            if hy > 0:
+                self._handle_keydown(pygame.K_UP)
+            elif hy < 0:
+                self._handle_keydown(pygame.K_DOWN)
 
     def _load_font(self, size: int, bold: bool = False) -> pygame.font.Font:
         for name in ("consolas", "segoeui", "bahnschrift", "arial", "dejavusans"):

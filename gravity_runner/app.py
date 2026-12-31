@@ -136,30 +136,42 @@ class GravityRunnerApp:
 
     def _handle_joybutton(self, button: int) -> None:
         if button in (6, 7):  # Back / Start
-            self._handle_keydown(pygame.K_ESCAPE if self.state == "menu" else pygame.K_p)
-        elif button == 0:  # A / Cross
             if self.state == "playing":
-                self._handle_keydown(pygame.K_SPACE)
-            else:
-                self._handle_keydown(pygame.K_RETURN)
-        elif button == 1:  # B / Circle
-            if self.state == "playing":
-                self._handle_keydown(pygame.K_e)
+                self.pause_index = 0
+                self.state = "paused"
+                self.sound.play("menu_select")
+            elif self.state == "paused":
+                self.state = "playing"
+                self.sound.play("menu_select")
             else:
                 self._handle_keydown(pygame.K_ESCAPE)
-        elif button in (2, 4, 5) and self.state == "playing":  # X / LB / RB
-            self._handle_keydown(pygame.K_e)
+        elif self.state == "playing":
+            if button == 0:  # A / Cross
+                self.engine.flip()
+            elif button in (1, 2, 4, 5):  # B / X / LB / RB
+                self.engine.activate_dash()
+            self._consume_events()
+        else:
+            if button == 0:
+                self._handle_keydown(pygame.K_RETURN)
+            elif button == 1:
+                self._handle_keydown(pygame.K_ESCAPE)
 
     def _handle_joyhat(self, value: tuple[int, int]) -> None:
         hx, hy = value
-        if hx < 0:
-            self._handle_keydown(pygame.K_LEFT)
-        elif hx > 0:
-            self._handle_keydown(pygame.K_RIGHT)
-        if hy > 0:
-            self._handle_keydown(pygame.K_UP)
-        elif hy < 0:
-            self._handle_keydown(pygame.K_DOWN)
+        if self.state == "playing":
+            if hy != 0:
+                self.engine.flip()
+                self._consume_events()
+        else:
+            if hx < 0:
+                self._handle_keydown(pygame.K_LEFT)
+            elif hx > 0:
+                self._handle_keydown(pygame.K_RIGHT)
+            if hy > 0:
+                self._handle_keydown(pygame.K_UP)
+            elif hy < 0:
+                self._handle_keydown(pygame.K_DOWN)
 
     def _load_font(self, size: int, bold: bool = False) -> pygame.font.Font:
         for name in ("bahnschrift", "segoeui", "verdana", "tahoma", "arial", "dejavusans"):
