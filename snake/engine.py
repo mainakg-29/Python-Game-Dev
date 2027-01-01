@@ -57,8 +57,8 @@ class SnakeEngine:
         self.food_eaten = 0
         self.total_food = 0
         self.obstacles, self.portals = get_map_layout(
-            self.variant if mode == MODE_CAMPAIGN else "classic",
-            level=self.level_number,
+            self.variant,
+            level=self.level_number if mode == MODE_CAMPAIGN else 4,
             shrink=self.shrink_margin,
             rng=self.rng,
         )

@@ -126,7 +126,7 @@ LEVELS: list[dict[str, object]] = [
     {
         "name": "BOOT SECTOR",
         "speed": 6.0,
-        "target": 8,
+        "target": 15,
         "shrink": 0,
         "portals": False,
         "accent": (128, 255, 114),
@@ -134,7 +134,7 @@ LEVELS: list[dict[str, object]] = [
     {
         "name": "GRID RUN",
         "speed": 7.5,
-        "target": 10,
+        "target": 18,
         "shrink": 0,
         "portals": True,
         "accent": (64, 228, 255),
@@ -142,7 +142,7 @@ LEVELS: list[dict[str, object]] = [
     {
         "name": "TIGHT CORRIDOR",
         "speed": 8.5,
-        "target": 12,
+        "target": 22,
         "shrink": 1,
         "portals": False,
         "accent": (255, 212, 72),
@@ -150,7 +150,7 @@ LEVELS: list[dict[str, object]] = [
     {
         "name": "WARP MATRIX",
         "speed": 9.5,
-        "target": 14,
+        "target": 26,
         "shrink": 1,
         "portals": True,
         "accent": (186, 98, 255),
@@ -158,7 +158,7 @@ LEVELS: list[dict[str, object]] = [
     {
         "name": "CRUSH ZONE",
         "speed": 10.5,
-        "target": 16,
+        "target": 30,
         "shrink": 2,
         "portals": False,
         "accent": (255, 128, 64),
@@ -166,7 +166,7 @@ LEVELS: list[dict[str, object]] = [
     {
         "name": "OVERDRIVE",
         "speed": 12.0,
-        "target": 18,
+        "target": 35,
         "shrink": 2,
         "portals": True,
         "accent": (255, 76, 102),
