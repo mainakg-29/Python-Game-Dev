@@ -23,6 +23,7 @@ from .constants import (
     BOARD_W,
     BOARD_X,
     BOARD_Y,
+    CAMPAIGN_VARIANTS,
     CELL_SIZE,
     FPS,
     GRID_COLS,
@@ -36,6 +37,7 @@ from .constants import (
     PHASE_COOLDOWN,
     TEXT_MUTED,
     TEXT_PRIMARY,
+    VARIANT_LABELS,
     WINDOW_HEIGHT,
     WINDOW_WIDTH,
 )
@@ -117,6 +119,7 @@ class SnakeApp:
         self.rebinding_action: str | None = None
         self.rebinding_pad_action: str | None = None
         self.active_mode = MODE_CAMPAIGN
+        self.variant_index = 0
         self.new_best = False
         self.score_saved = False
 
@@ -176,9 +179,11 @@ class SnakeApp:
 
     def _menu_items(self) -> list[str]:
         lvl = int(self.settings.get("start_level", 1))
+        vlabel = VARIANT_LABELS[CAMPAIGN_VARIANTS[self.variant_index]]
         return [
-            "PLAY CAMPAIGN",
+            f"CAMPAIGN: {vlabel}",
             "PLAY ENDLESS",
+            f"MAP:  <  {vlabel}  >",
             f"START LEVEL:  <  {lvl}  >",
             "CONTROLS",
             "HIGH SCORES",
@@ -186,9 +191,14 @@ class SnakeApp:
             "QUIT",
         ]
 
+    def _step_variant(self, delta: int) -> None:
+        self.variant_index = (self.variant_index + delta) % len(CAMPAIGN_VARIANTS)
+        self.sound.play("menu_move")
+
     def _start_game(self, mode: str) -> None:
         self.active_mode = mode
-        self.engine = SnakeEngine(mode=mode, start_level=int(self.settings.get("start_level", 1)))
+        variant = CAMPAIGN_VARIANTS[self.variant_index]
+        self.engine = SnakeEngine(mode=mode, start_level=int(self.settings.get("start_level", 1)), variant=variant)
         self.particles.clear()
         self.popups.clear()
         self.shake_timer = 0.0
@@ -279,18 +289,20 @@ class SnakeApp:
         elif idx == 1:
             self._start_game(MODE_ENDLESS)
         elif idx == 2:
-            self._step_level(delta)
+            self._step_variant(delta)
         elif idx == 3:
+            self._step_level(delta)
+        elif idx == 4:
             self.state = "controls"
             self.sound.play("menu_select")
-        elif idx == 4:
+        elif idx == 5:
             self.state = "highscores"
             self.sound.play("menu_select")
-        elif idx == 5:
+        elif idx == 6:
             self.settings_index = 0
             self.state = "settings"
             self.sound.play("menu_select")
-        elif idx == 6:
+        elif idx == 7:
             self.running = False
 
     def _activate_controls_item(self, idx: int) -> None:
@@ -378,8 +390,12 @@ class SnakeApp:
                 self.menu_index = (self.menu_index + 1) % n
                 self.sound.play("menu_move")
             elif key in (pygame.K_LEFT, pygame.K_a) and self.menu_index == 2:
-                self._step_level(-1)
+                self._step_variant(-1)
             elif key in (pygame.K_RIGHT, pygame.K_d) and self.menu_index == 2:
+                self._step_variant(1)
+            elif key in (pygame.K_LEFT, pygame.K_a) and self.menu_index == 3:
+                self._step_level(-1)
+            elif key in (pygame.K_RIGHT, pygame.K_d) and self.menu_index == 3:
                 self._step_level(1)
             elif key in (pygame.K_RETURN, pygame.K_SPACE):
                 self._activate_menu_item(self.menu_index)
@@ -490,7 +506,7 @@ class SnakeApp:
         for rect, idx in self._button_rects:
             if rect.collidepoint(pos):
                 if self.state == "menu":
-                    delta = -1 if (idx == 2 and (button == 3 or pos[0] < rect.centerx)) else 1
+                    delta = -1 if (idx in (2, 3) and (button == 3 or pos[0] < rect.centerx)) else 1
                     self._activate_menu_item(idx, delta=delta)
                 elif self.state == "controls":
                     self._activate_controls_item(idx)
@@ -581,6 +597,18 @@ class SnakeApp:
                         pygame.draw.rect(self.screen, (72, 22, 38), hr, border_radius=3)
                         pygame.draw.rect(self.screen, ACCENT_RED, hr, width=1, border_radius=3)
 
+        # Inner obstacles (walls)
+        for c, r in self.engine.obstacles:
+            orx = pygame.Rect(bx + c * CELL_SIZE + 1, by + r * CELL_SIZE + 1, CELL_SIZE - 2, CELL_SIZE - 2)
+            pygame.draw.rect(self.screen, (88, 28, 48), orx, border_radius=4)
+            pygame.draw.rect(self.screen, ACCENT_RED, orx, width=2, border_radius=4)
+
+        # Inner paired warp portals
+        for c, r in self.engine.portals:
+            px, py = self._cell_center((c, r))
+            pygame.draw.circle(self.screen, ACCENT_CYAN, (int(px) + ox, int(py) + oy), 10, width=3)
+            pygame.draw.circle(self.screen, ACCENT_VIOLET, (int(px) + ox, int(py) + oy), 5)
+
         # Active arena border (shimmering cyan if portals active)
         ax = bx + min_c * CELL_SIZE
         ay = by + min_r * CELL_SIZE
@@ -669,7 +697,7 @@ class SnakeApp:
 
         items = self._menu_items()
         for i, lbl in enumerate(items):
-            self._draw_button(lbl, pygame.Rect(WINDOW_WIDTH // 2 - 160, 186 + i * 62, 320, 48), i == self.menu_index, i)
+            self._draw_button(lbl, pygame.Rect(WINDOW_WIDTH // 2 - 160, 174 + i * 58, 320, 44), i == self.menu_index, i)
 
     def _draw_controls(self) -> None:
         card = pygame.Rect(WINDOW_WIDTH // 2 - 360, 62, 720, 596)

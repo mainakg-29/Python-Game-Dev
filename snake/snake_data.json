@@ -1,0 +1,78 @@
+{
+  "settings": {
+    "sound": true,
+    "music": true,
+    "sfx_volume": 80,
+    "music_volume": 60,
+    "shake": true,
+    "start_level": 6
+  },
+  "controls": {
+    "up": 119,
+    "down": 115,
+    "left": 97,
+    "right": 100,
+    "phase": 32,
+    "pause": 112
+  },
+  "pad_controls": {
+    "phase": 0,
+    "pause": 7
+  },
+  "high_scores": {
+    "campaign": [
+      {
+        "score": 200,
+        "level": 1,
+        "food": 2
+      },
+      {
+        "score": 0,
+        "level": 3,
+        "food": 0
+      },
+      {
+        "score": 0,
+        "level": 3,
+        "food": 0
+      },
+      {
+        "score": 0,
+        "level": 5,
+        "food": 0
+      },
+      {
+        "score": 0,
+        "level": 6,
+        "food": 0
+      },
+      {
+        "score": 0,
+        "level": 1,
+        "food": 0
+      },
+      {
+        "score": 0,
+        "level": 1,
+        "food": 0
+      },
+      {
+        "score": 0,
+        "level": 6,
+        "food": 0
+      }
+    ],
+    "endless": [
+      {
+        "score": 2100,
+        "level": 6,
+        "food": 1
+      },
+      {
+        "score": 0,
+        "level": 6,
+        "food": 0
+      }
+    ]
+  }
+}

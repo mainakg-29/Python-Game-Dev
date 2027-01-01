@@ -56,6 +56,27 @@ def test_eat_food_increases_score_and_length() -> None:
     assert eng.score == 100
 
 
+def test_pillars_inner_obstacle_collision() -> None:
+    eng = SnakeEngine(mode=MODE_CAMPAIGN, start_level=1, seed=6, variant="pillars")
+    assert len(eng.obstacles) > 0
+    ox, oy = next(iter(eng.obstacles))
+    eng.snake = [(ox - 1, oy), (ox - 2, oy), (ox - 3, oy)]
+    eng.direction = RIGHT
+    eng._step_snake()
+    assert eng.game_over is True
+
+
+def test_labyrinth_inner_portal_teleports() -> None:
+    eng = SnakeEngine(mode=MODE_CAMPAIGN, start_level=1, seed=7, variant="labyrinth")
+    assert len(eng.portals) > 0
+    src, dst = next(iter(eng.portals.items()))
+    eng.snake = [(src[0] - 1, src[1]), (src[0] - 2, src[1]), (src[0] - 3, src[1])]
+    eng.direction = RIGHT
+    eng._step_snake()
+    assert eng.game_over is False
+    assert eng.snake[0] == dst
+
+
 def test_record_score_sorting() -> None:
     data = {"high_scores": {"campaign": [], "endless": []}}
     assert record_score(data, "endless", 500, 1, 5) is True

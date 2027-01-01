@@ -13,6 +13,7 @@ from .constants import (
     PHASE_COOLDOWN,
     PHASE_DURATION,
     PHASE_SPEED_MULT,
+    get_map_layout,
 )
 
 UP = (0, -1)
@@ -32,8 +33,15 @@ class EngineEvent:
 
 
 class SnakeEngine:
-    def __init__(self, mode: str = MODE_CAMPAIGN, start_level: int = 1, seed: int | None = None) -> None:
+    def __init__(
+        self,
+        mode: str = MODE_CAMPAIGN,
+        start_level: int = 1,
+        seed: int | None = None,
+        variant: str = "classic",
+    ) -> None:
         self.mode = mode
+        self.variant = variant if variant in ("classic", "pillars", "labyrinth") else "classic"
         self.start_level = max(1, min(len(LEVELS), start_level))
         self.level_index = self.start_level - 1
         self.rng = random.Random(seed)
@@ -48,6 +56,12 @@ class SnakeEngine:
         self.score = 0
         self.food_eaten = 0
         self.total_food = 0
+        self.obstacles, self.portals = get_map_layout(
+            self.variant if mode == MODE_CAMPAIGN else "classic",
+            level=self.level_number,
+            shrink=self.shrink_margin,
+            rng=self.rng,
+        )
         self.elapsed = 0.0
         self._move_accum = 0.0
 
@@ -116,7 +130,7 @@ class SnakeEngine:
 
     def _free_cell(self) -> tuple[int, int]:
         min_c, min_r, max_c, max_r = self.arena_bounds()
-        occupied = set(self.snake)
+        occupied = set(self.snake) | self.obstacles | set(self.portals.keys())
         occupied.add(self.food)
         if self.bonus_food is not None:
             occupied.add(self.bonus_food)
@@ -178,6 +192,12 @@ class SnakeEngine:
         self.phase_timer = 0.0
         self.phase_cooldown = 0.0
         self.bonus_food = None
+        self.obstacles, self.portals = get_map_layout(
+            self.variant if self.mode == MODE_CAMPAIGN else "classic",
+            level=self.level_number,
+            shrink=self.shrink_margin,
+            rng=self.rng,
+        )
         self._reset_snake()
         self._spawn_food()
 
@@ -205,6 +225,17 @@ class SnakeEngine:
                 self.game_over = True
                 self.events.append(EngineEvent(kind="game_over", sound="crash", shake=9.0, cell=(hx, hy)))
                 return
+
+        # Inner obstacle collision
+        if (nx, ny) in self.obstacles:
+            self.game_over = True
+            self.events.append(EngineEvent(kind="game_over", sound="crash", shake=9.0, cell=(hx, hy)))
+            return
+
+        # Inner portal teleportation
+        if (nx, ny) in self.portals:
+            nx, ny = self.portals[(nx, ny)]
+            self.events.append(EngineEvent(kind="popup", text="WARP!", sound="phase", color=(64, 228, 255), cell=(nx, ny)))
 
         # Tail collision (ignored while Phase Dash is active!)
         will_grow = (nx, ny) == self.food or (self.bonus_food is not None and (nx, ny) == self.bonus_food)
