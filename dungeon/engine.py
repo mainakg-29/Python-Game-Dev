@@ -181,16 +181,11 @@ class DungeonEngine:
                 rr = self.rng.randint(room.y, room.y + room.h - 1)
                 ex, ey = self._tile_center(cc, rr)
                 self._spawn_enemy(ex, ey)
-            if self.rng.random() < 0.55:
+            if self.rng.random() < 0.72:
                 cc = self.rng.randint(room.x, room.x + room.w - 1)
                 rr = self.rng.randint(room.y, room.y + room.h - 1)
                 lx, ly = self._tile_center(cc, rr)
                 self.loot.append(Loot(kind="chest", x=lx, y=ly))
-            else:
-                cc = self.rng.randint(room.x, room.x + room.w - 1)
-                rr = self.rng.randint(room.y, room.y + room.h - 1)
-                lx, ly = self._tile_center(cc, rr)
-                self.loot.append(Loot(kind="coin", x=lx, y=ly, value=int(8 * self.gold_mult)))
 
     def _spawn_enemy(self, x: float, y: float) -> None:
         roll = self.rng.random()
@@ -235,10 +230,8 @@ class DungeonEngine:
                         self.score += 50 * self.floor
                         if self.relic == "vampiric":
                             self.hp = min(self.max_hp, self.hp + 4.0)
-                        gold = int(self.rng.randint(6, 12) * self.gold_mult)
-                        self.loot.append(Loot(kind="coin", x=e.x, y=e.y, value=gold))
                         if self.rng.random() < 0.20:
-                            self.loot.append(Loot(kind="potion", x=e.x + 12, y=e.y, value=28))
+                            self.loot.append(Loot(kind="potion", x=e.x, y=e.y, value=28))
                         self.events.append(SimEvent(kind="kill", x=e.x, y=e.y, sound="kill", shake=3.5))
 
         self.enemies = [e for e in self.enemies if e.hp > 0]
@@ -263,23 +256,26 @@ class DungeonEngine:
 
     def _open_chest(self, item: Loot) -> None:
         item.opened = True
+        g = int(self.rng.randint(18, 32) * self.gold_mult)
+        self.gold_earned += g
+        self.score += g * 4
         choice = self.rng.choice(["dmg", "hp", "speed", "gold"])
         if choice == "dmg":
             self.temp_damage += 5.0
             self.weapon_tier = min(2, self.weapon_tier + 1)
-            msg = "+5 TEMP DAMAGE!"
+            msg = f"+{g}G  +5 DMG!"
         elif choice == "hp":
             self.max_hp += 15.0
             self.hp = min(self.max_hp, self.hp + 25.0)
-            msg = "+15 MAX HP!"
+            msg = f"+{g}G  +15 HP!"
         elif choice == "speed":
             self.temp_speed += 0.10
-            msg = "+10% TEMP SPEED!"
+            msg = f"+{g}G  +10% SPD!"
         else:
-            g = int(28 * self.gold_mult)
-            self.gold_earned += g
-            self.score += g * 4
-            msg = f"+{g} GOLD!"
+            bonus = int(20 * self.gold_mult)
+            self.gold_earned += bonus
+            self.score += bonus * 4
+            msg = f"+{g + bonus} GOLD!"
         self.events.append(SimEvent(kind="popup", text=msg, x=item.x, y=item.y - 16, sound="coin", color=(242, 184, 72)))
 
     def update(self, dt: float, mx: float, my: float, aim_pos: tuple[float, float] | None) -> None:

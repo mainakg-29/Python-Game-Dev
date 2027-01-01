@@ -71,7 +71,9 @@ class CryptDelverApp:
     def __init__(self) -> None:
         pygame.init()
         pygame.display.set_caption("CRYPT DELVER")
-        self.screen = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
+        self.fullscreen = True
+        self.display = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+        self.screen = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT))
         self.clock = pygame.time.Clock()
 
         self.data = load_data()
@@ -198,9 +200,20 @@ class CryptDelverApp:
         pygame.draw.rect(self.screen, PANEL_BG, rect, border_radius=4)
         pygame.draw.rect(self.screen, border, rect, width=2, border_radius=4)
 
+    def _screen_to_virtual(self, pos: tuple[int, int]) -> tuple[int, int]:
+        dw, dh = self.display.get_size()
+        return (int(pos[0] * WINDOW_WIDTH / max(1, dw)), int(pos[1] * WINDOW_HEIGHT / max(1, dh)))
+
+    def _toggle_fullscreen(self) -> None:
+        self.fullscreen = not self.fullscreen
+        if self.fullscreen:
+            self.display = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+        else:
+            self.display = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
+
     def _draw_button(self, label: str, rect: pygame.Rect, selected: bool, tag: str, idx: int, enabled: bool = True) -> None:
         self._buttons.append((rect, tag, idx))
-        hover = enabled and rect.collidepoint(pygame.mouse.get_pos())
+        hover = enabled and rect.collidepoint(self._screen_to_virtual(pygame.mouse.get_pos()))
         active = enabled and (selected or hover)
         fill = PANEL_ACTIVE if active else (24, 20, 26)
         border = TORCH_GOLD if active else PANEL_BORDER
@@ -434,6 +447,7 @@ class CryptDelverApp:
             self._draw_button(lbl, pygame.Rect(card.centerx - 125, by + i * 56, 250, 44), i == selected, tag, i)
 
     def _handle_click(self, pos: tuple[int, int], button: int) -> None:
+        pos = self._screen_to_virtual(pos)
         if self.state == "playing" and button == 1:
             self.engine.attack()
             self._consume_events()
@@ -553,6 +567,9 @@ class CryptDelverApp:
             self.sound.play("select")
 
     def _handle_keydown(self, key: int) -> None:
+        if key == pygame.K_F11:
+            self._toggle_fullscreen()
+            return
         if self.state == "menu":
             if key in (pygame.K_UP, pygame.K_w):
                 self.menu_index = (self.menu_index - 1) % 5
@@ -695,7 +712,7 @@ class CryptDelverApp:
             keys = pygame.key.get_pressed()
             mx = (1.0 if keys[self.controls["right"]] else 0.0) - (1.0 if keys[self.controls["left"]] else 0.0)
             my = (1.0 if keys[self.controls["down"]] else 0.0) - (1.0 if keys[self.controls["up"]] else 0.0)
-            mpos = pygame.mouse.get_pos()
+            mpos = self._screen_to_virtual(pygame.mouse.get_pos())
             aim = (mpos[0] - OFFSET_X, mpos[1] - OFFSET_Y)
             self.engine.update(dt, mx, my, aim)
             self._consume_events()
@@ -726,6 +743,8 @@ class CryptDelverApp:
             self._draw_playing()
             stats = [f"Floor: {self.engine.floor}   Kills: {self.engine.kills}", f"Gold Banked: +{self.engine.gold_earned}"]
             self._draw_overlay("YOU FELL", BLOOD_RED, [("RETRY", "go_retry"), ("SHOP", "go_shop")], self.gameover_index, stats=stats)
+        scaled = pygame.transform.smoothscale(self.screen, self.display.get_size())
+        self.display.blit(scaled, (0, 0))
         pygame.display.flip()
 
     def run(self) -> None:
