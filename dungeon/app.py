@@ -105,6 +105,7 @@ class CryptDelverApp:
         self.gameover_index = 0
         self.settings_index = 0
         self.controls_index = 0
+        self.controls_return_state = "menu"
         self.rebinding_action: str | None = None
         self.rebinding_pad_action: str | None = None
 
@@ -432,7 +433,7 @@ class CryptDelverApp:
         dim = pygame.Surface((WINDOW_WIDTH, WINDOW_HEIGHT), pygame.SRCALPHA)
         dim.fill((8, 6, 10, 190))
         self.screen.blit(dim, (0, 0))
-        card = pygame.Rect(WINDOW_WIDTH // 2 - 220, WINDOW_HEIGHT // 2 - 160, 440, 320)
+        card = pygame.Rect(WINDOW_WIDTH // 2 - 220, WINDOW_HEIGHT // 2 - (190 if len(buttons) >= 4 else 160), 440, 380 if len(buttons) >= 4 else 320)
         self._draw_panel(card, border=color)
         head = self.font_head.render(title, True, color)
         self.screen.blit(head, (card.centerx - head.get_width() // 2, card.y + 26))
@@ -478,10 +479,15 @@ class CryptDelverApp:
                 self.sound.play("select")
             elif tag == "back_menu":
                 self.rebinding_action = self.rebinding_pad_action = None
-                self.state = "menu"
+                self.state = self.controls_return_state if self.state == "controls" else "menu"
                 self.sound.play("select")
             elif tag == "pause_resume":
                 self.state = "playing"
+            elif tag == "pause_controls":
+                self.controls_return_state = "paused"
+                self.controls_index = 0
+                self.state = "controls"
+                self.sound.play("select")
             elif tag == "pause_restart":
                 self._start_run()
             elif tag == "pause_menu":
@@ -500,6 +506,7 @@ class CryptDelverApp:
             self.state = "shop"
             self.sound.play("select")
         elif idx == 2:
+            self.controls_return_state = "menu"
             self.state = "controls"
             self.sound.play("select")
         elif idx == 3:
@@ -749,7 +756,7 @@ class CryptDelverApp:
             self._draw_playing()
         elif self.state == "paused":
             self._draw_playing()
-            self._draw_overlay("PAUSED", TORCH_GOLD, [("RESUME", "pause_resume"), ("RESTART", "pause_restart"), ("MAIN MENU", "pause_menu")], self.pause_index)
+            self._draw_overlay("PAUSED", TORCH_GOLD, [("RESUME", "pause_resume"), ("CONTROLS", "pause_controls"), ("RESTART", "pause_restart"), ("MAIN MENU", "pause_menu")], self.pause_index)
         elif self.state == "gameover":
             self._draw_playing()
             stats = [f"Floor: {self.engine.floor}   Kills: {self.engine.kills}", f"Gold Banked: +{self.engine.gold_earned}"]
