@@ -1,10 +1,12 @@
-1.Neon Snake: Overdrive (snake/)
-Classic grid snake with a Phase Dash (briefly pass through your own tail on cooldown) + shrinking arena hazards and portal walls at higher levels.
-2.Cyber Breakout / Arkanoid (breakout/)
-Brick-breaker with multi-ball, laser paddle, magnetic catch, and moving shield bricks, plus a Time-Freeze power-up and boss core levels.
 3.Astro-Drift (Top-Down Space Shooter) (astro_drift/)
 Asteroids/bullet-hell hybrid with dash-invulnerability, wave progression, weapon upgrades (spread, laser, homing), and mini-bosses.
 4.Pixel Dungeon Roguelite (dungeon/)
 Turn-based or real-time top-down dungeon crawler with procedural floors, enemies, loot, and upgrades.
 5.Gravity Flip Runner (gravity_runner/)
 Fast-paced endless/level-based platformer where you flip gravity between floor and ceiling to dodge obstacles and collect energy orbs.
+
+Card Game
+
+Doom style game
+
+Text RPG

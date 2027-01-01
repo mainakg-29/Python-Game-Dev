@@ -5,7 +5,7 @@
     "sfx_volume": 80,
     "music_volume": 60,
     "shake": true,
-    "start_level": 6
+    "start_level": 1
   },
   "controls": {
     "up": 119,
@@ -21,6 +21,16 @@
   },
   "high_scores": {
     "campaign": [
+      {
+        "score": 1100,
+        "level": 1,
+        "food": 11
+      },
+      {
+        "score": 200,
+        "level": 1,
+        "food": 2
+      },
       {
         "score": 200,
         "level": 1,
@@ -50,16 +60,6 @@
         "score": 0,
         "level": 1,
         "food": 0
-      },
-      {
-        "score": 0,
-        "level": 1,
-        "food": 0
-      },
-      {
-        "score": 0,
-        "level": 6,
-        "food": 0
       }
     ],
     "endless": [
@@ -67,6 +67,21 @@
         "score": 2100,
         "level": 6,
         "food": 1
+      },
+      {
+        "score": 0,
+        "level": 6,
+        "food": 0
+      },
+      {
+        "score": 0,
+        "level": 6,
+        "food": 0
+      },
+      {
+        "score": 0,
+        "level": 6,
+        "food": 0
       },
       {
         "score": 0,
