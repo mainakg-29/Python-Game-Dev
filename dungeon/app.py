@@ -317,10 +317,10 @@ class CryptDelverApp:
         )
         self.screen.blit(self.font_small.render(hint, True, TORCH_GOLD if (self.rebinding_action or self.rebinding_pad_action) else TEXT_MUTED), (card.x + 32, card.y + 62))
         rows = [
-            ("up", "Move Up", "D-Pad Up"),
-            ("down", "Move Down", "D-Pad Down"),
-            ("left", "Move Left", "D-Pad Left"),
-            ("right", "Move Right", "D-Pad Right"),
+            ("up", "Move Up", "Left Stick"),
+            ("down", "Move Down", "Left Stick"),
+            ("left", "Move Left", "Left Stick"),
+            ("right", "Move Right", "Left Stick"),
             ("attack", "Sword Slash", ""),
             ("dodge", "Dodge Roll", ""),
             ("pause", "Pause / Back", ""),
@@ -712,8 +712,19 @@ class CryptDelverApp:
             keys = pygame.key.get_pressed()
             mx = (1.0 if keys[self.controls["right"]] else 0.0) - (1.0 if keys[self.controls["left"]] else 0.0)
             my = (1.0 if keys[self.controls["down"]] else 0.0) - (1.0 if keys[self.controls["up"]] else 0.0)
-            mpos = self._screen_to_virtual(pygame.mouse.get_pos())
-            aim = (mpos[0] - OFFSET_X, mpos[1] - OFFSET_Y)
+            using_stick = False
+            if self.joysticks:
+                js = self.joysticks[0]
+                if js.get_numaxes() >= 2:
+                    ax, ay = js.get_axis(0), js.get_axis(1)
+                    if abs(ax) > 0.22 or abs(ay) > 0.22:
+                        mx, my = ax, ay
+                        using_stick = True
+            if using_stick:
+                aim = None
+            else:
+                mpos = self._screen_to_virtual(pygame.mouse.get_pos())
+                aim = (mpos[0] - OFFSET_X, mpos[1] - OFFSET_Y)
             self.engine.update(dt, mx, my, aim)
             self._consume_events()
 
