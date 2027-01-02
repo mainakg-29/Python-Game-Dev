@@ -1,12 +1,17 @@
-3.Astro-Drift (Top-Down Space Shooter) (astro_drift/)
-Asteroids/bullet-hell hybrid with dash-invulnerability, wave progression, weapon upgrades (spread, laser, homing), and mini-bosses.
-4.Pixel Dungeon Roguelite (dungeon/)
-Turn-based or real-time top-down dungeon crawler with procedural floors, enemies, loot, and upgrades.
-5.Gravity Flip Runner (gravity_runner/)
-Fast-paced endless/level-based platformer where you flip gravity between floor and ceiling to dodge obstacles and collect energy orbs.
+1. Pixel Dungeon Roguelite (dungeon/)
+Turn-based or real-time top-down dungeon crawith procedurler wal floors, enemies, loot, and upgrades.
 
-Card Game
+2. House-Rule Card Games (Player vs. Fixed Dealer)
 
-Doom style game
+These play just like blackjack—you make choices against an automated dealer who follows a strict script:
+* Baccarat/Blackjack (Punto Banco): Players just bet on "Player," "Banker," or "Tie," and both hands are dealt and drawn according to rigid, automatic third-card rules—meaning the game runs itself with zero AI decisions.
+* Casino War: Both you and the dealer get one card, highest card wins, and ties trigger an automatic "war" draw.
+* Red Dog (Acey-Deucey): Two cards are dealt face-up, and you bet on whether a third card's value will fall strictly between them.
+* Three Card Poker (Ante/Play): You get three cards and decide whether to fold or bet; the dealer only "qualifies" to play if they hold a Queen-high or better.
+* Video Poker (Jacks or Better): You get five cards, choose which ones to hold, draw replacements, and get paid against a static hand-ranking paytable—no opponent needed at 
+* Scoundrel (Dungeon Crawler Card Game): A popular roguelike card game played with a standard 52-card deck where clubs/spades are monsters, diamonds are weapons, and hearts are health potions.
+* Regicide: A solo or co-op card battle game where you defeat 12 face cards (Jacks, Queens, Kings) using numbered cards as attacks and special powers.
 
-Text RPG
+3. Doom style game
+
+4. Text RPG
